@@ -1,12 +1,5 @@
 const canvas = document.querySelector('#game');
 const ctx = canvas.getContext('2d');
-const overlay = document.querySelector('#overlay');
-const overlayTitle = document.querySelector('#overlayTitle');
-const overlayText = document.querySelector('#overlayText');
-const soundButton = document.querySelector('#soundButton');
-const lapValue = document.querySelector('#lapValue');
-const positionValue = document.querySelector('#positionValue');
-const timeValue = document.querySelector('#timeValue');
 
 const W = canvas.width, H = canvas.height, CX = W / 2, CY = H / 2;
 const OUTER_R = 150, INNER_R = 51, HALF_STRAIGHT = 168, LAPS = 3;
@@ -21,11 +14,11 @@ const riders = [
 ];
 let bikes = [], pressed = new Set(), state = 'setup', setupStage = 'speed', setupInput = '';
 let programSpeed = 1, playerCount = 1, raceNo = 1;
-let scores = [0,0,0,0], eliminationCounter = 0, heatWinner = -1;
+let scores = [0,0,0,0], eliminationCounter = 0;
 let playerNames=['Zawodnik 1','Zawodnik 2','Zawodnik 3','Zawodnik 4'];
 let nameIndex=0, scoringMode='b';
 let heatPoints=[0,0,0,0], trackRecord=null, matchBestTime=null;
-let startTime = 0, last = performance.now(), soundOn = true, audio;
+let startTime = 0, last = performance.now(), audio;
 
 function stadiumDistance(x, y) {
   const nearestX = Math.max(CX - HALF_STRAIGHT, Math.min(CX + HALF_STRAIGHT, x));
@@ -44,9 +37,8 @@ function prepareRace() {
     lap: 1, progress: 0, lastProgress: 0, alive: true, finished: false,
     trail: [], place: 0, riderIndex:i, eliminatedAt:0, eliminationOrder:0,
   }));
-  pressed.clear();eliminationCounter=0;heatWinner=-1;heatPoints=[0,0,0,0];state='ready';
-  lapValue.textContent = `1 / ${LAPS}`; positionValue.textContent = '—';
-  timeValue.textContent = '00:00.000'; beep(180, .08);
+  pressed.clear();eliminationCounter=0;heatPoints=[0,0,0,0];state='ready';
+  beep(180, .08);
 }
 
 function beginRace() {
@@ -57,7 +49,6 @@ function beginRace() {
 }
 
 function beep(freq, duration = .05) {
-  if (!soundOn) return;
   audio ||= new (window.AudioContext || window.webkitAudioContext)();
   const osc = audio.createOscillator(), gain = audio.createGain();
   osc.type = 'square'; osc.frequency.value = freq;
@@ -126,12 +117,7 @@ function update(dt) {
     if (!onTrack(b.x, b.y)) crash(b);
   });
 
-  const active = bikes.filter(b => b.alive && !b.finished);
-  const leader = [...bikes].sort((a,b) => b.progress-a.progress)[0];
-  lapValue.textContent = `${Math.min(LAPS, leader.lap)} / ${LAPS}`;
-  positionValue.textContent = `${active.length} W GRZE`;
-  timeValue.textContent = formatTime(performance.now() - startTime);
-  if (!active.length) finishRace();
+  if (!bikes.some(b => b.alive && !b.finished)) finishRace();
 }
 
 function finishRace() {
@@ -144,20 +130,14 @@ function finishRace() {
       b.eliminatedAt-a.eliminatedAt || b.eliminationOrder-a.eliminationOrder || b.progress-a.progress
     )[0];
   }
-  heatWinner=winner?.riderIndex ?? -1;
-  if(heatWinner>=0){heatPoints[heatWinner]=1;scores[heatWinner]++;}
+  const winnerIndex=winner?.riderIndex ?? -1;
+  if(winnerIndex>=0){heatPoints[winnerIndex]=1;scores[winnerIndex]++;}
   const finishTimes=bikes.filter(b=>b.finished).map(b=>b.eliminatedAt);
   if(finishTimes.length){
     const best=Math.min(...finishTimes);
     matchBestTime=matchBestTime===null?best:Math.min(matchBestTime,best);
     trackRecord=trackRecord===null?best:Math.min(trackRecord,best);
   }
-  overlayTitle.textContent = 'Koniec - <ESC>';
-}
-
-function formatTime(ms) {
-  ms = Math.max(0, ms);
-  return `${Math.floor(ms/60000).toString().padStart(2,'0')}:${Math.floor(ms/1000%60).toString().padStart(2,'0')}.${Math.floor(ms%1000).toString().padStart(3,'0')}`;
 }
 
 function stadiumPath(radius) {
@@ -202,12 +182,10 @@ function drawBgiText(text,x,y,scaleX=.88,scaleY=1.1,color='#91b858'){
 }
 
 function drawMatchOver(){
-  ctx.save();
   const promptColor='#a96a72',hotkeyColor='#d8d24b';
   drawBgiText('Jeszcze jeden mecz ?',CX,CY-18,.82,1.08,promptColor);
   drawBgiText('(Tak/Nie/Menu)',CX,CY+24,.9,1.12,
     char=>['T','N','M'].includes(char)?hotkeyColor:promptColor);
-  ctx.restore();
 }
 
 function drawTrack() {
@@ -346,7 +324,7 @@ function drawSetup() {
 }
 
 function drawBike(b) {
-  ctx.strokeStyle=b.color;ctx.lineWidth=2.5;ctx.globalAlpha=1;
+  ctx.strokeStyle=b.color;ctx.lineWidth=2.5;
   ctx.beginPath();
   b.trail.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
   ctx.stroke();
@@ -409,6 +387,5 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>pressed.delete(e.code));
 canvas.addEventListener('pointerdown',()=>canvas.focus());
-soundButton.addEventListener('click',()=>{soundOn=!soundOn;soundButton.textContent=`DŹWIĘK: ${soundOn?'WŁ.':'WYŁ.'}`;});
 canvas.focus();
 draw();requestAnimationFrame(frame);

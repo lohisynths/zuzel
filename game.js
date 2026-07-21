@@ -34,7 +34,8 @@ function prepareRace() {
   const {centers,slotOrder}=startGridGeometry();
   bikes = riders.slice(0, playerCount).map((r, i) => ({
     ...r, x: CX - 20, y: centers[slotOrder[i]], angle: 0,
-    lap: 1, progress: 0, lastProgress: 0, alive: true, finished: false,
+    lap: 1, progress: 0, lastProgress: 0, startLineCrossed: false,
+    alive: true, finished: false,
     trail: [], place: 0, riderIndex:i, eliminatedAt:0, eliminationOrder:0,
   }));
   pressed.clear();eliminationCounter=0;heatPoints=[0,0,0,0];state='ready';
@@ -104,13 +105,18 @@ function update(dt) {
     b.y += Math.sin(b.angle) * BASE_SPEED * speedFactor * dt;
 
     const p = courseProgress(b.x, b.y);
-    // Crossing from the end of the course back to its beginning completes a lap.
+    // The grid is just before the start/finish line. Its first crossing starts
+    // lap one; only later crossings complete a lap.
     if (b.lastProgress > .82 && p < .18) {
-      b.lap++;
-      if (b.lap > LAPS) {
-        b.finished=true;b.place=bikes.filter(x=>x.finished).length;
-        b.eliminatedAt=performance.now()-startTime;b.eliminationOrder=++eliminationCounter;
-        beep(620,.22);
+      if (!b.startLineCrossed) {
+        b.startLineCrossed = true;
+      } else {
+        b.lap++;
+        if (b.lap > LAPS) {
+          b.finished=true;b.place=bikes.filter(x=>x.finished).length;
+          b.eliminatedAt=performance.now()-startTime;b.eliminationOrder=++eliminationCounter;
+          beep(620,.22);
+        }
       }
     }
     b.lastProgress = p; b.progress = (b.lap - 1) + p;

@@ -65,6 +65,8 @@ function courseProgress(x, y) {
   const straightLength = HALF_STRAIGHT * 2;
   const arcLength = Math.PI * midR;
   const total = straightLength * 2 + arcLength * 2;
+  // The start/finish line is at x=CX on the bottom straight.
+  const startDistance = straightLength + arcLength + HALF_STRAIGHT;
   let distance;
   if (x >= CX + HALF_STRAIGHT) {
     const a = Math.atan2(y - CY, x - (CX + HALF_STRAIGHT));
@@ -79,7 +81,8 @@ function courseProgress(x, y) {
     distance = x - (CX - HALF_STRAIGHT);
   }
   const clockwise = ((distance % total) + total) % total / total;
-  return ((1 - clockwise + .5) % 1 + 1) % 1;
+  const start = startDistance / total;
+  return ((start - clockwise) % 1 + 1) % 1;
 }
 
 function crash(b) {
